@@ -1,1 +1,9 @@
-
+const money = n => new Intl.NumberFormat('en-GH',{style:'currency',currency:'GHS'}).format(Number(n||0)/100);
+async function getJson(url){const r=await fetch(url);const d=await r.json();if(!r.ok)throw new Error(d.error||'Request failed');return d;}
+async function refresh(){const msg=document.getElementById('balanceMsg');msg.textContent='Loading secure account data…';document.getElementById('refresh').disabled=true;
+try{const [b,p]=await Promise.all([getJson('/api/balance'),getJson('/api/bundles')]);document.getElementById('total').textContent=money(b.balance_pesewas);document.getElementById('deposit').textContent=money(b.deposit_balance_pesewas);document.getElementById('profit').textContent=money(b.profit_balance_pesewas);msg.textContent='Balance retrieved successfully.';
+const rows=(p.bundles||[]).slice().sort((a,b)=>a.network.localeCompare(b.network)||a.volume_mb-b.volume_mb);document.getElementById('count').textContent=`${rows.length} bundles available`;document.getElementById('bundles').innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.network)}</td><td>${escapeHtml(x.name)}</td><td>${Number(x.volume_mb).toLocaleString()} MB</td><td class="price">${money(x.price_pesewas)}</td></tr>`).join(''):'<tr><td colspan="4">No bundles returned.</td></tr>';
+}catch(e){msg.innerHTML=`<span class="error">${escapeHtml(e.message)}</span>`;}finally{document.getElementById('refresh').disabled=false;}}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('refresh').addEventListener('click',refresh);
+document.getElementById('verifyForm').addEventListener('submit',async e=>{e.preventDefault();const out=document.getElementById('verifyResult');out.classList.remove('hidden');out.textContent='Checking number…';try{const d=await getJson('/api/mtn-verification?phone='+encodeURIComponent(document.getElementById('phone').value.trim()));out.textContent=`${d.phone}: ${d.status}`;}catch(err){out.textContent=err.message;}});
